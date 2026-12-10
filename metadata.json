@@ -1,0 +1,6 @@
+{
+  "name": "Jalur",
+  "description": "Tracker lamaran kerja dengan konsep tiket perjalanan karier: pantau progres dari Terkirim hingga Diterima di desktop dan mobile.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

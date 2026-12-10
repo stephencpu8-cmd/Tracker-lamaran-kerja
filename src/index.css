@@ -1,0 +1,73 @@
+@import "tailwindcss";
+
+@theme {
+  --font-display: "Archivo Black", "Archivo", system-ui, sans-serif;
+  --font-heading: "Archivo", "DM Sans", system-ui, sans-serif;
+  --font-sans: "DM Sans", -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+
+  --color-kobalt: #2338E8;
+  --color-kobalt-deep: #192BC2;
+  --color-tinta: #101828;
+  --color-sinyal: #FFCF33;
+  --color-kertas: #F2F4F8;
+  --color-diterima: #1F8F5F;
+  --color-ditolak: #C2452F;
+}
+
+@layer base {
+  html {
+    font-family: var(--font-sans);
+    -webkit-tap-highlight-color: transparent;
+    scroll-behavior: smooth;
+  }
+
+  .tabular-nums {
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+/* Genuine transparent semicircular boarding-pass cutouts at tear line */
+.ticket-notch-mask {
+  -webkit-mask-image:
+    radial-gradient(circle 8px at 0% calc(100% - 46px), transparent 8px, #000 8.5px),
+    radial-gradient(circle 8px at 100% calc(100% - 46px), transparent 8px, #000 8.5px);
+  -webkit-mask-composite: source-in;
+  mask-image:
+    radial-gradient(circle 8px at 0% calc(100% - 46px), transparent 8px, #000 8.5px),
+    radial-gradient(circle 8px at 100% calc(100% - 46px), transparent 8px, #000 8.5px);
+  mask-composite: intersect;
+}
+
+.banner-notch-mask {
+  -webkit-mask-image:
+    radial-gradient(circle 10px at calc(100% - 260px) 0%, transparent 10px, #000 10.5px),
+    radial-gradient(circle 10px at calc(100% - 260px) 100%, transparent 10px, #000 10.5px);
+  -webkit-mask-composite: source-in;
+  mask-image:
+    radial-gradient(circle 10px at calc(100% - 260px) 0%, transparent 10px, #000 10.5px),
+    radial-gradient(circle 10px at calc(100% - 260px) 100%, transparent 10px, #000 10.5px);
+  mask-composite: intersect;
+}
+
+/* iOS subtle scrollbar hiding for horizontal rails while preserving usability */
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+/* Safe area padding utility for mobile bottom bars */
+.pb-safe {
+  padding-bottom: max(0.75rem, env(safe-area-inset-bottom));
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}

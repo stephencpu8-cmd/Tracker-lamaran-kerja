@@ -1,0 +1,181 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global Safety Net: Deny all access by default
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Primitive Helpers ---
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(userId) {
+      return isVerifiedUser() && request.auth.uid == userId;
+    }
+
+    function isValidIsoDate(val) {
+      return val is string && val.size() == 10 && val.matches('^\\d{4}-\\d{2}-\\d{2}$');
+    }
+
+    function isValidOptionalIsoDate(val) {
+      return val is string && (val.size() == 0 || (val.size() == 10 && val.matches('^\\d{4}-\\d{2}-\\d{2}$')));
+    }
+
+    function isValidStatus(status) {
+      return status in ['Terkirim', 'Screening', 'Wawancara', 'Penawaran', 'Diterima', 'Ditolak'];
+    }
+
+    function isValidRouteList(route) {
+      return route is list
+        && route.size() >= 1
+        && route.size() <= 12
+        && route[0] is map
+        && route[0].keys().hasAll(['status', 'date'])
+        && route[0].keys().hasOnly(['status', 'date'])
+        && isValidStatus(route[0].status)
+        && isValidIsoDate(route[0].date);
+    }
+
+    // --- Validation Blueprints ---
+    function isValidUserProfile(data, userId) {
+      return data.keys().hasAll(['uid', 'displayName', 'email', 'nextTicketNumber', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'displayName', 'email', 'photoURL', 'nextTicketNumber', 'createdAt', 'updatedAt'])
+        && data.uid is string
+        && isValidId(data.uid)
+        && data.uid == userId
+        && data.uid == request.auth.uid
+        && data.displayName is string
+        && data.displayName.size() >= 1
+        && data.displayName.size() <= 100
+        && data.email is string
+        && data.email.size() >= 3
+        && data.email.size() <= 200
+        && (!('photoURL' in data) || (data.photoURL is string && data.photoURL.size() <= 500))
+        && data.nextTicketNumber is int
+        && data.nextTicketNumber >= 1
+        && data.nextTicketNumber <= 100000
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidJobApplication(data, userId) {
+      return data.keys().hasAll([
+          'ownerId', 'ticketNo', 'company', 'role', 'status',
+          'appliedDate', 'followUpDate', 'interviewDate', 'interviewTime',
+          'interviewPlace', 'jobUrl', 'notes', 'route', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'ticketNo', 'company', 'role', 'status',
+          'appliedDate', 'followUpDate', 'interviewDate', 'interviewTime',
+          'interviewPlace', 'jobUrl', 'notes', 'route', 'createdAt', 'updatedAt'
+        ])
+        && data.ownerId is string
+        && isValidId(data.ownerId)
+        && data.ownerId == userId
+        && data.ownerId == request.auth.uid
+        && data.ticketNo is string
+        && data.ticketNo.size() >= 3
+        && data.ticketNo.size() <= 16
+        && data.company is string
+        && data.company.size() >= 1
+        && data.company.size() <= 120
+        && data.role is string
+        && data.role.size() >= 1
+        && data.role.size() <= 120
+        && isValidStatus(data.status)
+        && isValidIsoDate(data.appliedDate)
+        && isValidOptionalIsoDate(data.followUpDate)
+        && isValidOptionalIsoDate(data.interviewDate)
+        && data.interviewTime is string
+        && data.interviewTime.size() <= 16
+        && data.interviewPlace is string
+        && data.interviewPlace.size() <= 120
+        && data.jobUrl is string
+        && data.jobUrl.size() <= 500
+        && data.notes is string
+        && data.notes.size() <= 2000
+        && isValidRouteList(data.route)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    // --- Collection Rules ---
+    match /users/{userId} {
+      allow get: if isValidId(userId) && isOwner(userId);
+      allow list: if false;
+
+      allow create: if isValidId(userId)
+        && isOwner(userId)
+        && isValidUserProfile(incoming(), userId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isValidId(userId)
+        && isOwner(userId)
+        && isValidUserProfile(incoming(), userId)
+        && incoming().uid == existing().uid
+        && incoming().email == existing().email
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'photoURL', 'nextTicketNumber', 'updatedAt'])
+        );
+
+      allow delete: if false;
+
+      match /applications/{applicationId} {
+        allow get: if isValidId(userId) && isValidId(applicationId) && isOwner(userId);
+        allow list: if isOwner(userId) && resource.data.ownerId == request.auth.uid;
+
+        allow create: if isValidId(userId)
+          && isValidId(applicationId)
+          && isOwner(userId)
+          && isValidJobApplication(incoming(), userId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && exists(/databases/$(database)/documents/users/$(userId));
+
+        allow update: if isValidId(userId)
+          && isValidId(applicationId)
+          && isOwner(userId)
+          && isValidJobApplication(incoming(), userId)
+          && incoming().ownerId == existing().ownerId
+          && incoming().ticketNo == existing().ticketNo
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && exists(/databases/$(database)/documents/users/$(userId))
+          && (
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'status', 'route', 'interviewDate', 'interviewTime', 'interviewPlace', 'updatedAt'
+            ])
+            ||
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'company', 'role', 'status', 'appliedDate', 'followUpDate',
+              'interviewDate', 'interviewTime', 'interviewPlace',
+              'jobUrl', 'notes', 'route', 'updatedAt'
+            ])
+          );
+
+        allow delete: if isValidId(userId) && isValidId(applicationId) && isOwner(userId);
+      }
+    }
+  }
+}

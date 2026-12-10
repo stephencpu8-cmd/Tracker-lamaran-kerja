@@ -1,0 +1,166 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Private user profile and ticket sequence counter for Jalur job tracker.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Firebase Auth UID of the user."
+        },
+        "displayName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100,
+          "description": "User display name."
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "maxLength": 200,
+          "description": "Verified user email address."
+        },
+        "photoURL": {
+          "type": "string",
+          "maxLength": 500,
+          "description": "Optional avatar URL."
+        },
+        "nextTicketNumber": {
+          "type": "integer",
+          "description": "Sequential counter for the next boarding pass ticket number."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of profile creation."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of last profile update."
+        }
+      },
+      "required": ["uid", "displayName", "email", "nextTicketNumber", "createdAt", "updatedAt"]
+    },
+    "JobApplication": {
+      "title": "JobApplication",
+      "description": "A career journey boarding pass ticket representing one job application.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Owner UID matching parent userId."
+        },
+        "ticketNo": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 16,
+          "description": "Sequential ticket code such as No. 012."
+        },
+        "company": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120,
+          "description": "Target company name."
+        },
+        "role": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120,
+          "description": "Applied job position title."
+        },
+        "status": {
+          "type": "string",
+          "enum": ["Terkirim", "Screening", "Wawancara", "Penawaran", "Diterima", "Ditolak"],
+          "description": "Current pipeline gate for the ticket."
+        },
+        "appliedDate": {
+          "type": "string",
+          "maxLength": 20,
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+          "description": "ISO date string (YYYY-MM-DD) when application was submitted."
+        },
+        "followUpDate": {
+          "type": "string",
+          "maxLength": 20,
+          "pattern": "^$|^\\d{4}-\\d{2}-\\d{2}$",
+          "description": "Optional ISO date string for follow-up reminder."
+        },
+        "interviewDate": {
+          "type": "string",
+          "maxLength": 20,
+          "pattern": "^$|^\\d{4}-\\d{2}-\\d{2}$",
+          "description": "Optional ISO date string for upcoming interview."
+        },
+        "interviewTime": {
+          "type": "string",
+          "maxLength": 16,
+          "description": "Optional time string (HH.mm or HH:mm) for interview."
+        },
+        "interviewPlace": {
+          "type": "string",
+          "maxLength": 120,
+          "description": "Optional meeting platform or address."
+        },
+        "jobUrl": {
+          "type": "string",
+          "maxLength": 500,
+          "description": "Optional link to the job posting."
+        },
+        "notes": {
+          "type": "string",
+          "maxLength": 2000,
+          "description": "Optional notes on HR contact, salary, or prep."
+        },
+        "route": {
+          "type": "array",
+          "description": "Bounded list (1 to 12 entries) of stage transitions with status and ISO date."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server update timestamp."
+        }
+      },
+      "required": [
+        "ownerId",
+        "ticketNo",
+        "company",
+        "role",
+        "status",
+        "appliedDate",
+        "followUpDate",
+        "interviewDate",
+        "interviewTime",
+        "interviewPlace",
+        "jobUrl",
+        "notes",
+        "route",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Isolated private user profile and sequential ticket counter."
+    },
+    "/users/{userId}/applications/{applicationId}": {
+      "schema": { "$ref": "#/entities/JobApplication" },
+      "description": "Private job application boarding pass tickets owned by the user."
+    }
+  }
+}
